@@ -74,35 +74,34 @@ if ((nitrf!=[]) or (nm!=[]) or (ns!=[]) or (nd!=[]) or (ni!=[])):
 	sys.exit()
 
 
-logging.info('Will make configuration file for the following telescopes %s'%antennae)
+logging.info('Will make configuration file for the following telescopes %s'%(", ".join(antennae)))
 
 
 rmfiles(['sims.itrf'])
 ## Load VLBI array coordinates
+df3 = pd.DataFrame(columns=['X', 'Y', 'Z', 'dish_diam', 'station', 'mount'])
+## Match and write new sub-configuration
+for i in antennae:
+	df3 = df3.append({'X':ant_info[i]['ITRF']['x'],
+					'Y':ant_info[i]['ITRF']['y'],
+					'Z':ant_info[i]['ITRF']['z'],
+					'dish_diam':ant_info[i]['diameter'][sefd_key],
+					'station':i,
+					'mount':ant_info[i]['mount']},ignore_index=True)
 if (inputs['mode'] == "ms_only") or (inputs['mode'] == "ms_image"):
-	df3 = pd.DataFrame(columns=['X', 'Y', 'Z', 'dish_diam', 'station', 'mount'])
-	## Match and write new sub-configuration
-	for i in antennae:
-		df3 = df3.append({'X':ant_info[i]['ITRF']['x'],
-						'Y':ant_info[i]['ITRF']['y'],
-						'Z':ant_info[i]['ITRF']['z'],
-						'dish_diam':ant_info[i]['diameter'][sefd_key],
-						'station':i,
-						'mount':ant_info[i]['mount']},ignore_index=True)
-
 	logging.info('Made standard configuration file (sims.itrf)')
 	df3.to_csv('%s/sims.itrf'%inputs['output_path'],header=False,index=False,sep=' ')
 ## load vla B-array
-elif (inputs['mode'] == "rms_maps"):
-	rmfiles(['vlapos_sims.itrf'])
+elif (inputs['mode'] == "rms_map"):
+	rmfiles(['sims.itrf'])
 	df_vla = pd.read_csv('%s/simulations/vlab.itrf'%inputs['repo_path'],delimiter=" ", header=0,names=['X', 'Y', 'Z', 'dish_diam', 'station', 'mount'],index_col=False)
 	## Replace VLA with VLBI array
 	for i in range(len(df3)):
 		df3['X'][i] = df_vla.iloc[i]['X']
 		df3['Y'][i] = df_vla.iloc[i]['Y']
 		df3['Z'][i] = df_vla.iloc[i]['Z']
-	logging.info('Made compressed configuration file (vlapos_sims.itrf) for wide-field imaging')
-	df3.to_csv('%s/vlapos_sims.itrf'%inputs['output_path'],header=False,index=False,sep=' ')
+	logging.info('Made compressed configuration file (sims.itrf) for wide-field imaging')
+	df3.to_csv('%s/sims.itrf'%inputs['output_path'],header=False,index=False,sep=' ')
 else:
 	logging.error('Mode selected is wrong, please correct')
 	sys.exit()

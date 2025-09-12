@@ -283,6 +283,8 @@ makemask(inpimage='%s_IM.image'%ms.split('.ms')[0],mode='copy',inpmask='circle[[
 exportfits(imagename='%s_IM.image'%ms.split('.ms')[0],fitsimage='%s_IM.image.fits'%ms.split('.ms')[0],overwrite=True)
 hdu1 = fits.open('%s_IM.image.fits'%ms.split('.ms')[0])
 header=hdu1[0].header
+hdu1.close()
+rmfiles(['%s_IM.image.fits'%ms.split('.ms')[0]])
 
 tb.open('%s/SPECTRAL_WINDOW'%ms)
 nspw = len(tb.getcol("MEAS_FREQ_REF"))

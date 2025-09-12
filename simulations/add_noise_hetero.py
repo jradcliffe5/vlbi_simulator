@@ -1,4 +1,4 @@
-import os,sys,json
+import os,sys,json,glob
 from collections import OrderedDict
 import numpy as np
 from scipy import constants as c
@@ -14,7 +14,6 @@ from astropy import units as u
 from skimage.transform import rotate, rescale
 from simulator_functions import *
 from simulator_functions import find_frequencies
-from scipy.constants import c as speed_light
 casa6=True
 
 from astropy.utils.exceptions import AstropyWarning
@@ -521,7 +520,7 @@ add_noise(msfile=ms,datacolumn='CORRECTED_DATA',evn_SEFD=sefd_ants,adjust_time=a
 
 
 
-if inputs['mode']=='ms_image':
+if (inputs['mode']=='ms_image') or (inputs['mode']=='rms_map'):
 	logging.info('Making image')
 	rmdirs(glob.glob('%s_IM.*'%ms.split('.ms')[0]))
 
@@ -537,15 +536,20 @@ if inputs['mode']=='ms_image':
 		mst.open(ms)
 		max_uv = mst.getdata('uvdist')['uvdist'].max()
 		mst.close()
-		cell = "%.4fmas"%(((speed_light/high_freq)/max_uv)*(180./np.pi)*(3.6e6/5.))
+		cell = "%.4fmas"%(((c.c/high_freq)/max_uv)*(180./np.pi)*(3.6e6/5.))
 
-
-		tclean(vis=ms,
-			imagename='%s_IM'%ms.split('.ms')[0],
-			cell=cell,
-			imsize=[imsize,imsize],
-			deconvolver='clarkstokes',
-			niter=10000,
-			nsigma=3,
-			usemask='user',
-			pblimit=1e-10)
+	if inputs['mode'] == "rms_map":
+		niter = 1
+		if cell == 'auto':
+			os.system('sed -i \'s/-scale[[:space:]]\{1,\}auto/-scale %s/g\' %s'%(cell,glob.glob('job_single_pointing_pb.*')[0]))
+	else:
+		niter = 10000
+	tclean(vis=ms,
+		imagename='%s_IM'%ms.split('.ms')[0],
+		cell=cell,
+		imsize=[imsize,imsize],
+		deconvolver='clarkstokes',
+		niter=niter,
+		nsigma=3,
+		usemask='user',
+		pblimit=1e-10)
