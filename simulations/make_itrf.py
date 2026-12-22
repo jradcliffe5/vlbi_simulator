@@ -21,7 +21,7 @@ f = open('%s/simulations/ant_info.json'%inputs['repo_path'],)
 ant_info = json.load(f)
 f.close()
 
-sefd_key, obs_freq = find_frequencies(inputs['obs_freq'])
+sefd_key, obs_freq = find_frequencies(inputs['obs_freq'], inputs.get('sefd_band', ''))
 
 logging.info('Checking antenna data')
 ns = []
@@ -79,15 +79,14 @@ logging.info('Will make configuration file for the following telescopes %s'%(", 
 
 rmfiles(['sims.itrf'])
 ## Load VLBI array coordinates
-df3 = pd.DataFrame(columns=['X', 'Y', 'Z', 'dish_diam', 'station', 'mount'])
-## Match and write new sub-configuration
-for i in antennae:
-	df3 = df3.append({'X':ant_info[i]['ITRF']['x'],
+## Match and write new sub-configuration (DataFrame.append was removed in pandas 2)
+df3 = pd.DataFrame([{'X':ant_info[i]['ITRF']['x'],
 					'Y':ant_info[i]['ITRF']['y'],
 					'Z':ant_info[i]['ITRF']['z'],
 					'dish_diam':ant_info[i]['diameter'][sefd_key],
 					'station':i,
-					'mount':ant_info[i]['mount']},ignore_index=True)
+					'mount':ant_info[i]['mount']} for i in antennae],
+					columns=['X', 'Y', 'Z', 'dish_diam', 'station', 'mount'])
 if (inputs['mode'] == "ms_only") or (inputs['mode'] == "ms_image"):
 	logging.info('Made standard configuration file (sims.itrf)')
 	df3.to_csv('%s/sims.itrf'%inputs['output_path'],header=False,index=False,sep=' ')

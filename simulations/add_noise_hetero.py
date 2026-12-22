@@ -122,9 +122,9 @@ def check_elevation(msfile,custom_xyz=False):
 			df = pd.read_csv('sims.itrf',delimiter=" ", header=None,names=['X', 'Y', 'Z', 'dish_diam', 'station', 'mount'],index_col=False)
 		else:
 			df = pd.read_csv('sims.itrf',delimiter=" ", header=None,names=['X', 'Y', 'Z', 'dish_diam', 'station', 'mount'],index_col=False)
-		pos = np.vstack([df['X'].to_numpy(),df['Y'].to_numpy(),df['Z'].to_numpy()])
+		pos = np.vstack([df['X'].to_numpy(),df['Y'].to_numpy(),df['Z'].to_numpy()]).T # (Nant, 3)
 	else:
-		pos = tb.getcol('POSITION')
+		pos = tb.getcol('POSITION').T # casatools returns (3, Nant)
 	mount = tb.getcol('MOUNT')
 	Nant = pos.shape[0]
 	N = range(Nant)
@@ -167,7 +167,7 @@ def write_flag(msfile, elevation_limit, elevation, baseline_dict):
 
 	tb.open(msfile+'/ANTENNA',nomodify=True)
 	station_names = tb.getcol('NAME')
-	pos = tb.getcol('POSITION')
+	pos = tb.getcol('POSITION').T # casatools returns (3, Nant)
 	mount = tb.getcol('MOUNT')
 	Nant = pos.shape[0]
 	tb.close()
@@ -487,7 +487,7 @@ except:
 
 inputs = headless(sys.argv[i+1])
 
-sefd_key, obs_freq = find_frequencies(inputs['obs_freq'])
+sefd_key, obs_freq = find_frequencies(inputs['obs_freq'], inputs.get('sefd_band', ''))
 
 use_complex = True ## Always adopt this as it is correct
 
@@ -510,7 +510,9 @@ logging.info('Clearing calibration')
 clearcal(vis=ms)
 
 logging.info('Write elevation dependent flags')
-write_flag(ms,0,check_elevation(ms,custom_xyz=True),make_baseline_dictionary(ms))
+elev_limit = np.radians(float(inputs.get('elevation_limit', 0) or 0)) # inputs in deg, elevations in rad
+logging.info('Elevation limit %.1f deg'%np.degrees(elev_limit))
+write_flag(ms,elev_limit,check_elevation(ms,custom_xyz=True),make_baseline_dictionary(ms))
 
 logging.info('Match antennae to sefds')
 sefd_ants, diams_ants = match_to_antenna_nos(ant_info,sefd_key,ms)

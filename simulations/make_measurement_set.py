@@ -36,7 +36,7 @@ except:
 data_rate = float(inputs['data_rate'])
 npols = float(inputs['npols'])
 bits = float(inputs['bit_sampling'])
-sefdkey, obs_freq = find_frequencies(inputs['obs_freq'])
+sefdkey, obs_freq = find_frequencies(inputs['obs_freq'], inputs.get('sefd_band', ''))
 
 if npols >=2.:
 	pols = 2.

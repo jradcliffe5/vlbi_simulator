@@ -7,7 +7,10 @@ def find_nearest(array, value):
     idx = (np.abs(array - value)).argmin()
     return array[idx]
 
-def find_frequencies(obs_freq):
+def find_frequencies(obs_freq, band=None):
+	''' Returns (SEFD/diameter key, obs_freq in GHz). If band (e.g. '6cm') is given, it is used as
+	the key while a numeric obs_freq is kept as the true centre frequency (lets e.g. a 5.5 GHz
+	centre use C-band '6cm' values instead of snapping to the 6.7 GHz '5cm' entries). '''
 	freq_c = {"92cm":0.325861,
 	   "49cm":0.611821,
 	   "UHF":1.0,
@@ -23,6 +26,14 @@ def find_frequencies(obs_freq):
 	   "7mm":42.827494,
 	   "3mm":99.930819,
 	   "2mm":149.896229}
+	if band:
+		if band not in freq_c:
+			logging.error('sefd_band %s not one of %s'%(band, list(freq_c.keys())))
+			sys.exit()
+		try:
+			return band, float(obs_freq)
+		except ValueError:
+			return band, freq_c[band]
 	try:
 		obs_freq=float(obs_freq) ## try to see if obs frequency is a float
 		key_list = list(freq_c.keys())

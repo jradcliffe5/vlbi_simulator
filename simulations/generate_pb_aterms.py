@@ -226,7 +226,7 @@ else:
 	logger.error('Incorrect input')
 	sys.exit()
 
-sefd_key, obs_freq = find_frequencies(inputs['obs_freq'])
+sefd_key, obs_freq = find_frequencies(inputs['obs_freq'], inputs.get('sefd_band', ''))
 
 tb = casatools.table()
 qa = casatools.quanta()
